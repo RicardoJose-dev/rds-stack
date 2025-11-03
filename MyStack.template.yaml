@@ -1,0 +1,767 @@
+Resources:
+  DBCartsCreds0E61FC85:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      GenerateSecretString:
+        ExcludePunctuation: true
+        GenerateStringKey: password
+        IncludeSpace: false
+        SecretStringTemplate: '{"username":"adminuser","dbname":"cartdb"}'
+      Name: DBCartCreds
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
+    Metadata:
+      aws:cdk:path: CartinfraStack/DBCartsCreds/Resource
+  DBCartsCredsAttachment09C4F9A2:
+    Type: AWS::SecretsManager::SecretTargetAttachment
+    Properties:
+      SecretId:
+        Ref: DBCartsCreds0E61FC85
+      TargetId:
+        Ref: RDSInstance9F6B765A
+      TargetType: AWS::RDS::DBInstance
+    Metadata:
+      aws:cdk:path: CartinfraStack/DBCartsCreds/Attachment/Resource
+  MyVPCAFB07A31:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.0.0.0/16
+      EnableDnsHostnames: true
+      EnableDnsSupport: true
+      InstanceTenancy: default
+      Tags:
+        - Key: Name
+          Value: CartinfraStack/MyVPC
+    Metadata:
+      aws:cdk:path: CartinfraStack/MyVPC/Resource
+  MyVPCPrivateSubnetSubnet1Subnet86077E5F:
+    Type: AWS::EC2::Subnet
+    Properties:
+      AvailabilityZone:
+        Fn::Select:
+          - 0
+          - Fn::GetAZs: ""
+      CidrBlock: 10.0.0.0/24
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: aws-cdk:subnet-name
+          Value: PrivateSubnet
+        - Key: aws-cdk:subnet-type
+          Value: Isolated
+        - Key: Name
+          Value: CartinfraStack/MyVPC/PrivateSubnetSubnet1
+      VpcId:
+        Ref: MyVPCAFB07A31
+    Metadata:
+      aws:cdk:path: CartinfraStack/MyVPC/PrivateSubnetSubnet1/Subnet
+  MyVPCPrivateSubnetSubnet1RouteTableC7354EFD:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      Tags:
+        - Key: Name
+          Value: CartinfraStack/MyVPC/PrivateSubnetSubnet1
+      VpcId:
+        Ref: MyVPCAFB07A31
+    Metadata:
+      aws:cdk:path: CartinfraStack/MyVPC/PrivateSubnetSubnet1/RouteTable
+  MyVPCPrivateSubnetSubnet1RouteTableAssociationCD0FCABA:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId:
+        Ref: MyVPCPrivateSubnetSubnet1RouteTableC7354EFD
+      SubnetId:
+        Ref: MyVPCPrivateSubnetSubnet1Subnet86077E5F
+    Metadata:
+      aws:cdk:path: CartinfraStack/MyVPC/PrivateSubnetSubnet1/RouteTableAssociation
+  MyVPCPrivateSubnetSubnet2SubnetEAA7FDA6:
+    Type: AWS::EC2::Subnet
+    Properties:
+      AvailabilityZone:
+        Fn::Select:
+          - 1
+          - Fn::GetAZs: ""
+      CidrBlock: 10.0.1.0/24
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: aws-cdk:subnet-name
+          Value: PrivateSubnet
+        - Key: aws-cdk:subnet-type
+          Value: Isolated
+        - Key: Name
+          Value: CartinfraStack/MyVPC/PrivateSubnetSubnet2
+      VpcId:
+        Ref: MyVPCAFB07A31
+    Metadata:
+      aws:cdk:path: CartinfraStack/MyVPC/PrivateSubnetSubnet2/Subnet
+  MyVPCPrivateSubnetSubnet2RouteTableC8E3515C:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      Tags:
+        - Key: Name
+          Value: CartinfraStack/MyVPC/PrivateSubnetSubnet2
+      VpcId:
+        Ref: MyVPCAFB07A31
+    Metadata:
+      aws:cdk:path: CartinfraStack/MyVPC/PrivateSubnetSubnet2/RouteTable
+  MyVPCPrivateSubnetSubnet2RouteTableAssociation9F71D4D6:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId:
+        Ref: MyVPCPrivateSubnetSubnet2RouteTableC8E3515C
+      SubnetId:
+        Ref: MyVPCPrivateSubnetSubnet2SubnetEAA7FDA6
+    Metadata:
+      aws:cdk:path: CartinfraStack/MyVPC/PrivateSubnetSubnet2/RouteTableAssociation
+  MyVPCRestrictDefaultSecurityGroupCustomResourceC3FF5EE0:
+    Type: Custom::VpcRestrictDefaultSG
+    Properties:
+      ServiceToken:
+        Fn::GetAtt:
+          - CustomVpcRestrictDefaultSGCustomResourceProviderHandlerDC833E5E
+          - Arn
+      DefaultSecurityGroupId:
+        Fn::GetAtt:
+          - MyVPCAFB07A31
+          - DefaultSecurityGroup
+      Account:
+        Ref: AWS::AccountId
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
+    Metadata:
+      aws:cdk:path: CartinfraStack/MyVPC/RestrictDefaultSecurityGroupCustomResource/Default
+  MyVPCSecretsManagerEndpointSecurityGroup45F9E585:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: CartinfraStack/MyVPC/SecretsManagerEndpoint/SecurityGroup
+      SecurityGroupEgress:
+        - CidrIp: 0.0.0.0/0
+          Description: Allow all outbound traffic by default
+          IpProtocol: "-1"
+      SecurityGroupIngress:
+        - CidrIp:
+            Fn::GetAtt:
+              - MyVPCAFB07A31
+              - CidrBlock
+          Description:
+            Fn::Join:
+              - ""
+              - - "from "
+                - Fn::GetAtt:
+                    - MyVPCAFB07A31
+                    - CidrBlock
+                - :443
+          FromPort: 443
+          IpProtocol: tcp
+          ToPort: 443
+      Tags:
+        - Key: Name
+          Value: CartinfraStack/MyVPC
+      VpcId:
+        Ref: MyVPCAFB07A31
+    Metadata:
+      aws:cdk:path: CartinfraStack/MyVPC/SecretsManagerEndpoint/SecurityGroup/Resource
+  MyVPCSecretsManagerEndpoint10A7DEED:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      PrivateDnsEnabled: true
+      SecurityGroupIds:
+        - Fn::GetAtt:
+            - MyVPCSecretsManagerEndpointSecurityGroup45F9E585
+            - GroupId
+      ServiceName:
+        Fn::Join:
+          - ""
+          - - com.amazonaws.
+            - Ref: AWS::Region
+            - .secretsmanager
+      SubnetIds:
+        - Ref: MyVPCPrivateSubnetSubnet1Subnet86077E5F
+        - Ref: MyVPCPrivateSubnetSubnet2SubnetEAA7FDA6
+      Tags:
+        - Key: Name
+          Value: CartinfraStack/MyVPC
+      VpcEndpointType: Interface
+      VpcId:
+        Ref: MyVPCAFB07A31
+    Metadata:
+      aws:cdk:path: CartinfraStack/MyVPC/SecretsManagerEndpoint/Resource
+  CustomVpcRestrictDefaultSGCustomResourceProviderRole26592FE0:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Action: sts:AssumeRole
+            Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+      ManagedPolicyArns:
+        - Fn::Sub: arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: Inline
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - ec2:AuthorizeSecurityGroupIngress
+                  - ec2:AuthorizeSecurityGroupEgress
+                  - ec2:RevokeSecurityGroupIngress
+                  - ec2:RevokeSecurityGroupEgress
+                Resource:
+                  - Fn::Join:
+                      - ""
+                      - - "arn:"
+                        - Ref: AWS::Partition
+                        - ":ec2:"
+                        - Ref: AWS::Region
+                        - ":"
+                        - Ref: AWS::AccountId
+                        - :security-group/
+                        - Fn::GetAtt:
+                            - MyVPCAFB07A31
+                            - DefaultSecurityGroup
+    Metadata:
+      aws:cdk:path: CartinfraStack/Custom::VpcRestrictDefaultSGCustomResourceProvider/Role
+  CustomVpcRestrictDefaultSGCustomResourceProviderHandlerDC833E5E:
+    Type: AWS::Lambda::Function
+    Properties:
+      Code:
+        S3Bucket:
+          Fn::Sub: cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}
+        S3Key: 7fa1e366ee8a9ded01fc355f704cff92bfd179574e6f9cfee800a3541df1b200.zip
+      Timeout: 900
+      MemorySize: 128
+      Handler: __entrypoint__.handler
+      Role:
+        Fn::GetAtt:
+          - CustomVpcRestrictDefaultSGCustomResourceProviderRole26592FE0
+          - Arn
+      Runtime: nodejs22.x
+      Description: Lambda function for removing all inbound/outbound rules from the VPC default security group
+    DependsOn:
+      - CustomVpcRestrictDefaultSGCustomResourceProviderRole26592FE0
+    Metadata:
+      aws:cdk:path: CartinfraStack/Custom::VpcRestrictDefaultSGCustomResourceProvider/Handler
+      aws:asset:path: asset.7fa1e366ee8a9ded01fc355f704cff92bfd179574e6f9cfee800a3541df1b200
+      aws:asset:property: Code
+  LambdaSecurityGroup0BD9FC99:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Lambda security group
+      SecurityGroupEgress:
+        - CidrIp: 0.0.0.0/0
+          Description: Allow all outbound traffic by default
+          IpProtocol: "-1"
+      VpcId:
+        Ref: MyVPCAFB07A31
+    Metadata:
+      aws:cdk:path: CartinfraStack/LambdaSecurityGroup/Resource
+  DBSecurityGroupE3B245A3:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow DB access
+      SecurityGroupEgress:
+        - CidrIp: 0.0.0.0/0
+          Description: Allow all outbound traffic by default
+          IpProtocol: "-1"
+      VpcId:
+        Ref: MyVPCAFB07A31
+    Metadata:
+      aws:cdk:path: CartinfraStack/DBSecurityGroup/Resource
+  DBSecurityGroupfromCartinfraStackLambdaSecurityGroup31463E8D5432EA8E0D0E:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      Description: Allow database access
+      FromPort: 5432
+      GroupId:
+        Fn::GetAtt:
+          - DBSecurityGroupE3B245A3
+          - GroupId
+      IpProtocol: tcp
+      SourceSecurityGroupId:
+        Fn::GetAtt:
+          - LambdaSecurityGroup0BD9FC99
+          - GroupId
+      ToPort: 5432
+    Metadata:
+      aws:cdk:path: CartinfraStack/DBSecurityGroup/from CartinfraStackLambdaSecurityGroup31463E8D:5432
+  RDSInstanceSubnetGroup84B66507:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: Subnet group for RDSInstance database
+      SubnetIds:
+        - Ref: MyVPCPrivateSubnetSubnet1Subnet86077E5F
+        - Ref: MyVPCPrivateSubnetSubnet2SubnetEAA7FDA6
+    Metadata:
+      aws:cdk:path: CartinfraStack/RDSInstance/SubnetGroup/Default
+  RDSInstance9F6B765A:
+    Type: AWS::RDS::DBInstance
+    Properties:
+      AllocatedStorage: "20"
+      AllowMajorVersionUpgrade: false
+      AutoMinorVersionUpgrade: true
+      BackupRetentionPeriod: 7
+      CopyTagsToSnapshot: true
+      DBInstanceClass: db.t3.micro
+      DBName: cartdb
+      DBSubnetGroupName:
+        Ref: RDSInstanceSubnetGroup84B66507
+      DeleteAutomatedBackups: true
+      DeletionProtection: false
+      Engine: postgres
+      EngineVersion: "15.10"
+      MasterUserPassword:
+        Fn::Join:
+          - ""
+          - - "{{resolve:secretsmanager:"
+            - Ref: DBCartsCreds0E61FC85
+            - :SecretString:password::}}
+      MasterUsername:
+        Fn::Join:
+          - ""
+          - - "{{resolve:secretsmanager:"
+            - Ref: DBCartsCreds0E61FC85
+            - :SecretString:username::}}
+      MaxAllocatedStorage: 100
+      MultiAZ: false
+      PubliclyAccessible: false
+      StorageType: gp2
+      VPCSecurityGroups:
+        - Fn::GetAtt:
+            - DBSecurityGroupE3B245A3
+            - GroupId
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
+    Metadata:
+      aws:cdk:path: CartinfraStack/RDSInstance/Resource
+  CartBELambdaFunctionServiceRole3891DD89:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Statement:
+          - Action: sts:AssumeRole
+            Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+        Version: "2012-10-17"
+      ManagedPolicyArns:
+        - Fn::Join:
+            - ""
+            - - "arn:"
+              - Ref: AWS::Partition
+              - :iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+        - Fn::Join:
+            - ""
+            - - "arn:"
+              - Ref: AWS::Partition
+              - :iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
+    DependsOn:
+      - MyVPCPrivateSubnetSubnet1RouteTableAssociationCD0FCABA
+      - MyVPCPrivateSubnetSubnet2RouteTableAssociation9F71D4D6
+    Metadata:
+      aws:cdk:path: CartinfraStack/CartBELambdaFunction/ServiceRole/Resource
+  CartBELambdaFunctionServiceRoleDefaultPolicy71AAC16A:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyDocument:
+        Statement:
+          - Action:
+              - logs:CreateLogGroup
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+            Effect: Allow
+            Resource: arn:aws:logs:*:*:*
+          - Action:
+              - secretsmanager:DescribeSecret
+              - secretsmanager:GetSecretValue
+            Effect: Allow
+            Resource:
+              Ref: DBCartsCreds0E61FC85
+        Version: "2012-10-17"
+      PolicyName: CartBELambdaFunctionServiceRoleDefaultPolicy71AAC16A
+      Roles:
+        - Ref: CartBELambdaFunctionServiceRole3891DD89
+    DependsOn:
+      - MyVPCPrivateSubnetSubnet1RouteTableAssociationCD0FCABA
+      - MyVPCPrivateSubnetSubnet2RouteTableAssociation9F71D4D6
+    Metadata:
+      aws:cdk:path: CartinfraStack/CartBELambdaFunction/ServiceRole/DefaultPolicy/Resource
+  CartBELambdaFunction19860D66:
+    Type: AWS::Lambda::Function
+    Properties:
+      Code:
+        S3Bucket:
+          Fn::Sub: cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}
+        S3Key: 6d37f883dbd9508b73756c7abce1a06b4702954bdcc7969925f108468f4c95dc.zip
+      Environment:
+        Variables:
+          SECRET_NAME:
+            Fn::Select:
+              - 0
+              - Fn::Split:
+                  - "-"
+                  - Fn::Select:
+                      - 6
+                      - Fn::Split:
+                          - ":"
+                          - Ref: DBCartsCreds0E61FC85
+      Handler: index.handler
+      Role:
+        Fn::GetAtt:
+          - CartBELambdaFunctionServiceRole3891DD89
+          - Arn
+      Runtime: nodejs20.x
+      Timeout: 15
+      VpcConfig:
+        SecurityGroupIds:
+          - Fn::GetAtt:
+              - LambdaSecurityGroup0BD9FC99
+              - GroupId
+        SubnetIds:
+          - Ref: MyVPCPrivateSubnetSubnet1Subnet86077E5F
+          - Ref: MyVPCPrivateSubnetSubnet2SubnetEAA7FDA6
+    DependsOn:
+      - CartBELambdaFunctionServiceRoleDefaultPolicy71AAC16A
+      - CartBELambdaFunctionServiceRole3891DD89
+      - MyVPCPrivateSubnetSubnet1RouteTableAssociationCD0FCABA
+      - MyVPCPrivateSubnetSubnet2RouteTableAssociation9F71D4D6
+    Metadata:
+      aws:cdk:path: CartinfraStack/CartBELambdaFunction/Resource
+      aws:asset:path: asset.6d37f883dbd9508b73756c7abce1a06b4702954bdcc7969925f108468f4c95dc
+      aws:asset:is-bundled: true
+      aws:asset:property: Code
+  CartBELambdaFunctionLogGroup6393DE05:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName:
+        Fn::Join:
+          - ""
+          - - /aws/lambda/
+            - Ref: CartBELambdaFunction19860D66
+      RetentionInDays: 731
+    DependsOn:
+      - MyVPCPrivateSubnetSubnet1RouteTableAssociationCD0FCABA
+      - MyVPCPrivateSubnetSubnet2RouteTableAssociation9F71D4D6
+    UpdateReplacePolicy: Retain
+    DeletionPolicy: Retain
+    Metadata:
+      aws:cdk:path: CartinfraStack/CartBELambdaFunction/LogGroup/Resource
+  NestApiD11556A8:
+    Type: AWS::ApiGateway::RestApi
+    Properties:
+      Description: This service serves a Nest.js application.
+      Name: Nest Service
+    Metadata:
+      aws:cdk:path: CartinfraStack/NestApi/Resource
+  NestApiDeployment0317131D6bd4775824377bb9a547f22dc343458b:
+    Type: AWS::ApiGateway::Deployment
+    Properties:
+      Description: This service serves a Nest.js application.
+      RestApiId:
+        Ref: NestApiD11556A8
+    DependsOn:
+      - NestApiproxyANYAE31C5D2
+      - NestApiproxy06967A7F
+      - NestApiANY22604690
+    Metadata:
+      aws:cdk:path: CartinfraStack/NestApi/Deployment/Resource
+      aws:cdk:do-not-refactor: true
+  NestApiDeploymentStageprodE3E60799:
+    Type: AWS::ApiGateway::Stage
+    Properties:
+      DeploymentId:
+        Ref: NestApiDeployment0317131D6bd4775824377bb9a547f22dc343458b
+      RestApiId:
+        Ref: NestApiD11556A8
+      StageName: prod
+    Metadata:
+      aws:cdk:path: CartinfraStack/NestApi/DeploymentStage.prod/Resource
+  NestApiANYApiPermissionCartinfraStackNestApi58BEA0C7ANY35F38F8B:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName:
+        Fn::GetAtt:
+          - CartBELambdaFunction19860D66
+          - Arn
+      Principal: apigateway.amazonaws.com
+      SourceArn:
+        Fn::Join:
+          - ""
+          - - "arn:"
+            - Ref: AWS::Partition
+            - ":execute-api:"
+            - Ref: AWS::Region
+            - ":"
+            - Ref: AWS::AccountId
+            - ":"
+            - Ref: NestApiD11556A8
+            - /
+            - Ref: NestApiDeploymentStageprodE3E60799
+            - /*/
+    Metadata:
+      aws:cdk:path: CartinfraStack/NestApi/Default/ANY/ApiPermission.CartinfraStackNestApi58BEA0C7.ANY..
+  NestApiANYApiPermissionTestCartinfraStackNestApi58BEA0C7ANY9D9099F8:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName:
+        Fn::GetAtt:
+          - CartBELambdaFunction19860D66
+          - Arn
+      Principal: apigateway.amazonaws.com
+      SourceArn:
+        Fn::Join:
+          - ""
+          - - "arn:"
+            - Ref: AWS::Partition
+            - ":execute-api:"
+            - Ref: AWS::Region
+            - ":"
+            - Ref: AWS::AccountId
+            - ":"
+            - Ref: NestApiD11556A8
+            - /test-invoke-stage/*/
+    Metadata:
+      aws:cdk:path: CartinfraStack/NestApi/Default/ANY/ApiPermission.Test.CartinfraStackNestApi58BEA0C7.ANY..
+  NestApiANY22604690:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      AuthorizationType: NONE
+      HttpMethod: ANY
+      Integration:
+        IntegrationHttpMethod: POST
+        Type: AWS_PROXY
+        Uri:
+          Fn::Join:
+            - ""
+            - - "arn:"
+              - Ref: AWS::Partition
+              - ":apigateway:"
+              - Ref: AWS::Region
+              - :lambda:path/2015-03-31/functions/
+              - Fn::GetAtt:
+                  - CartBELambdaFunction19860D66
+                  - Arn
+              - /invocations
+      ResourceId:
+        Fn::GetAtt:
+          - NestApiD11556A8
+          - RootResourceId
+      RestApiId:
+        Ref: NestApiD11556A8
+    Metadata:
+      aws:cdk:path: CartinfraStack/NestApi/Default/ANY/Resource
+  NestApiproxy06967A7F:
+    Type: AWS::ApiGateway::Resource
+    Properties:
+      ParentId:
+        Fn::GetAtt:
+          - NestApiD11556A8
+          - RootResourceId
+      PathPart: "{proxy+}"
+      RestApiId:
+        Ref: NestApiD11556A8
+    Metadata:
+      aws:cdk:path: CartinfraStack/NestApi/Default/{proxy+}/Resource
+  NestApiproxyANYApiPermissionCartinfraStackNestApi58BEA0C7ANYproxy9E018A51:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName:
+        Fn::GetAtt:
+          - CartBELambdaFunction19860D66
+          - Arn
+      Principal: apigateway.amazonaws.com
+      SourceArn:
+        Fn::Join:
+          - ""
+          - - "arn:"
+            - Ref: AWS::Partition
+            - ":execute-api:"
+            - Ref: AWS::Region
+            - ":"
+            - Ref: AWS::AccountId
+            - ":"
+            - Ref: NestApiD11556A8
+            - /
+            - Ref: NestApiDeploymentStageprodE3E60799
+            - /*/*
+    Metadata:
+      aws:cdk:path: CartinfraStack/NestApi/Default/{proxy+}/ANY/ApiPermission.CartinfraStackNestApi58BEA0C7.ANY..{proxy+}
+  NestApiproxyANYApiPermissionTestCartinfraStackNestApi58BEA0C7ANYproxy5370A54C:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName:
+        Fn::GetAtt:
+          - CartBELambdaFunction19860D66
+          - Arn
+      Principal: apigateway.amazonaws.com
+      SourceArn:
+        Fn::Join:
+          - ""
+          - - "arn:"
+            - Ref: AWS::Partition
+            - ":execute-api:"
+            - Ref: AWS::Region
+            - ":"
+            - Ref: AWS::AccountId
+            - ":"
+            - Ref: NestApiD11556A8
+            - /test-invoke-stage/*/*
+    Metadata:
+      aws:cdk:path: CartinfraStack/NestApi/Default/{proxy+}/ANY/ApiPermission.Test.CartinfraStackNestApi58BEA0C7.ANY..{proxy+}
+  NestApiproxyANYAE31C5D2:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      AuthorizationType: NONE
+      HttpMethod: ANY
+      Integration:
+        IntegrationHttpMethod: POST
+        Type: AWS_PROXY
+        Uri:
+          Fn::Join:
+            - ""
+            - - "arn:"
+              - Ref: AWS::Partition
+              - ":apigateway:"
+              - Ref: AWS::Region
+              - :lambda:path/2015-03-31/functions/
+              - Fn::GetAtt:
+                  - CartBELambdaFunction19860D66
+                  - Arn
+              - /invocations
+      ResourceId:
+        Ref: NestApiproxy06967A7F
+      RestApiId:
+        Ref: NestApiD11556A8
+    Metadata:
+      aws:cdk:path: CartinfraStack/NestApi/Default/{proxy+}/ANY/Resource
+  CDKMetadata:
+    Type: AWS::CDK::Metadata
+    Properties:
+      Analytics: v2:deflate64:H4sIAAAAAAAA/+1W3W/bNhD/W6rHgdXaFCiGvCnOOhhrGsNO8zDDKM7kWWFCkRw/nLiC/veCpCipdoZl28sG7EnUfd/xd3c8K8/evivfvIJH+5qyh9eCb8t25YA+EHi0X1qL1KCzDUio0ZTtKv6v2yIxPkGDxXnxQ0GKGiUacJgkVs5wWRfnWTD932CjBbisgk9UeIYLL6nz4LiSxbkzHknBZeSsNFAszncgLE48RFu/4iGa6boNme1kckvS5wZMja5yDuhdg3KMt3fsIj+pT7SP1TqC9KxsbzVdt0UDT9VX2xuwfivRzZTc8dqbPvR1W1DOzBXYh15MjuVJGjcHHQhzq0IZWNFtkv/bxYwsDN+H7KLgui1gD1zAlgvuDr8pmQ3tNZ2z/hzcXQhFs78G9MJvBadzfS0/gpf0bqge1/v3syN5sJbXcq737yvGDFp7LWcG+3RCccj/Yfz7wkiIjTAJp6XyDm9gK3Ckj7TKWkV51CZz6dDsgOKtpj9LphWPrbHXNIMUzZ6HjmsLndB4Ke0l7sALl1tzgmmtjBt6cIXUG+4Ovxjl9cRqrBpjc1mHXJZeYOoUkHMpuMRESbapkhJpiDU3mpf8d499bTvSdiSQY/U2wfIYO0NLDddDmUgBQqjHSohr77bKS5a8/H2tkyyCfIpoM4yRsQZ9X+dCn/B7Wx0xzJbtJTjYgsW5tA4kxXVboKy5jJeRTv3wiBfFZS3ws0WzVC5ebqW14BQmiSSlWzQ20tpi54UYfnto3iszJXWk0GCgQYcmBvkBGi4O31n8jsQSOEIkAzC6ML9TFpOQx5pTgwyl4yDsyEu4tXFjPD8qSdF44Xj1deiecFU0MFdOGahxyOqpep4T7/ZqkvRnXRtg44oB79QVl6f8hM8t0Aevl+hC+EMVGQp0WHmnmuDyIgrZrGOwUXsQCyU4DVVjaJ1Rh6zHlVwY5RLqhzhYj4bJftVxhohDRSlay7dijNpOYWUTMAMiU01zQ55CfbySF17AcS55GF1eTFwlQsZxRwQ0WwZfpGJ4b8tP8fMhrHyu5LotjJeOD1midCZj6w4kE2j6v62XTPRvCnxyAW/iSjEv0GbU/eV8ni1cCGLPjZLhCZAfDLxB5fMfVQzHgfQfTKHbEA5N2S6VCIMGrPUNsotDP/gl5RpERanyg3qSCQoVnWzEIr0MWYQED3nEp9JIO1Rm3J7PMzb9cL1Ri+w7I2zd9tz4JksLY+BFlP8p84/tbtL2FEgSOc3z3tyNCpwTL6dkxlYOHIZK20nAz5Cjv+SqI/bdF7AWnS2r8CH2XXnh6QO6C7C43vRdU7aznczNEtXRNNyG0dQRoWpbth9VnTtc9MdhaiSXWaIjoHkNDh/hULZLtK7SPHRgOk1mzfGo6EuV5MglaqEO/bv6mQWqeX8y6IDLUdwOQIi38lHVnIIIy31StpfT0+gZrJOVgxpjSJk0fS8FJlmiVd5QjEWOnXKF7k6xVIXIyp3rnE68nsClw9pMF6zS40sljoF/ZiGGmRTIwqinQw523YalPHZyv3PnJ+Z6RrJxfRTdy0yAPOSYJ8+eTFqPT50cXNcNRU0FnXnrVHNEG+WP+Auj9pyhCRdCYieEi+KyDjrX3mnvOhJWR3lvf9yfvSnf/lS+fXVvOX/dT91ymb7fAIkt33TKDgAA
+    Metadata:
+      aws:cdk:path: CartinfraStack/CDKMetadata/Default
+    Condition: CDKMetadataAvailable
+Outputs:
+  NestApiEndpoint3F51B14E:
+    Value:
+      Fn::Join:
+        - ""
+        - - https://
+          - Ref: NestApiD11556A8
+          - .execute-api.
+          - Ref: AWS::Region
+          - "."
+          - Ref: AWS::URLSuffix
+          - /
+          - Ref: NestApiDeploymentStageprodE3E60799
+          - /
+Conditions:
+  CDKMetadataAvailable:
+    Fn::Or:
+      - Fn::Or:
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - af-south-1
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - ap-east-1
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - ap-northeast-1
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - ap-northeast-2
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - ap-northeast-3
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - ap-south-1
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - ap-south-2
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - ap-southeast-1
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - ap-southeast-2
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - ap-southeast-3
+      - Fn::Or:
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - ap-southeast-4
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - ca-central-1
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - ca-west-1
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - cn-north-1
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - cn-northwest-1
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - eu-central-1
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - eu-central-2
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - eu-north-1
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - eu-south-1
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - eu-south-2
+      - Fn::Or:
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - eu-west-1
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - eu-west-2
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - eu-west-3
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - il-central-1
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - me-central-1
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - me-south-1
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - sa-east-1
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - us-east-1
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - us-east-2
+          - Fn::Equals:
+              - Ref: AWS::Region
+              - us-west-1
+      - Fn::Equals:
+          - Ref: AWS::Region
+          - us-west-2
+Parameters:
+  BootstrapVersion:
+    Type: AWS::SSM::Parameter::Value<String>
+    Default: /cdk-bootstrap/hnb659fds/version
+    Description: Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]
+
